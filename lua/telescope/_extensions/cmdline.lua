@@ -52,26 +52,28 @@ local make_picker = function(opts)
     default_text = opts.default_text or '',
     finder = make_finder(c),
     sorter = sorter(opts),
-    attach_mappings = function(_, map)
-      -- Autocomplete using <Tab>
+    attach_mappings = function(prompt_bufnr, map)
+      -- Apply default mappings
       map("i", c.mappings.complete, action.complete_input)
-      -- Run selection with <CR>
       map("i", c.mappings.run_selection, action.run_selection)
-      -- Run command from input field with <C-CR> (special cases) ??
       map("i", c.mappings.run_input, action.run_input)
       map("i", c.mappings.edit, action.edit)
-      -- Close the prompt with <C-c>
       map("i", c.mappings.close, action.close)
-      map("i", c.mappings.edit, action.edit)
 
       -- Allow callbacks after loading (i.e: move cursor)
       if opts.on_load then vim.schedule(opts.on_load) end
 
-      require("telescope.actions").close:enhance {
+      require("telescope.actions").get_action("close"):enhance {
         post = function()
           cmdline.preview.clean(vim.api.nvim_win_get_buf(0))
         end,
       }
+
+      -- If custom attach_mappings is provided, call it
+      if opts.attach_mappings and type(opts.attach_mappings) == "function" then
+        opts.attach_mappings(prompt_bufnr, map)
+      end
+
       return true
     end,
   })
